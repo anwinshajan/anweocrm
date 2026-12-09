@@ -12,7 +12,8 @@ const PUBLIC_PATHS = [
   '/api/telegram/webhook',
   '/api/cron/backup',
   '/api/cron/daily-report',
-  '/api/worker/leads'
+  '/api/worker/leads',
+  '/api/whatsapp/webhook', // Meta webhook; every POST is signature-checked
 ];
 
 const ADMIN_ONLY_PATHS = [

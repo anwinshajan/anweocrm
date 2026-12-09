@@ -144,6 +144,11 @@ export interface UserPermissions {
   can_edit_packages?: boolean;
   can_view_all_leads?: boolean;
   can_export?: boolean;
+  // WhatsApp Business (Cloud API)
+  can_use_inbox?: boolean;          // read and reply in the shared WhatsApp inbox
+  can_view_all_chats?: boolean;     // see every chat, not only own + unassigned
+  can_send_campaigns?: boolean;     // send template campaigns to many leads
+  can_view_campaign_analytics?: boolean;
 }
 
 export interface Activity extends SheetRecord {
@@ -250,4 +255,52 @@ export interface Payment extends SheetRecord {
   status: string; // 'Settled' | 'Pending'
   created_at: string;
   notes: string;
+}
+
+// ---- WhatsApp Business (Cloud API) ----
+
+export interface WaConversation extends SheetRecord {
+  wa_id: string;              // customer number, digits with country code
+  contact_name: string;
+  lead_id: string;
+  assigned_to: string;        // user id, '' = unassigned
+  status: string;             // 'open' | 'closed'
+  opted_out: string;          // "TRUE" when the customer sent STOP
+  last_message_at: string;
+  last_inbound_at: string;    // starts the 24-hour free-reply window
+  last_preview: string;
+  unread_count: string;
+  created_at: string;
+}
+
+export interface WaMessage extends SheetRecord {
+  id: string;
+  wamid: string;              // Meta message id
+  wa_id: string;
+  lead_id: string;
+  direction: string;          // 'in' | 'out'
+  type: string;               // text | template | image | ...
+  body: string;
+  template_name: string;
+  campaign_id: string;
+  status: string;             // received | sent | delivered | read | failed
+  error: string;
+  sent_by: string;            // user id, '' for inbound
+  timestamp: string;
+  status_at: string;
+}
+
+export interface WaCampaign extends SheetRecord {
+  id: string;
+  name: string;
+  template_name: string;
+  template_language: string;
+  audience: string;           // JSON filter
+  variables: string;          // JSON variable mapping
+  created_by: string;
+  created_at: string;
+  total: string;
+  sent: string;
+  failed: string;
+  status: string;             // sending | done
 }

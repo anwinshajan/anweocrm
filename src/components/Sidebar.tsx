@@ -16,6 +16,8 @@ const TEAM_NAV: NavItem[] = [
   { href: '/dashboard', label: 'My Day', icon: '☀️' },
   { href: '/leads', label: 'Leads', icon: '📋' },
   { href: '/followups', label: 'Follow-ups', icon: '🔔' },
+  { href: '/inbox', label: 'WhatsApp Inbox', icon: '📥' },
+  { href: '/campaigns', label: 'Campaigns', icon: '📣' },
   { href: '/messages', label: 'Messages', icon: '💬' },
   { href: '/analytics', label: 'My Analytics', icon: '📈' },
   { href: '/services', label: 'Services & Packages', icon: '🛠️' },
@@ -27,6 +29,8 @@ const TEAM_NAV: NavItem[] = [
 const ADMIN_NAV: NavItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: '📊' },
   { href: '/leads', label: 'All Leads', icon: '📋' },
+  { href: '/inbox', label: 'WhatsApp Inbox', icon: '📥' },
+  { href: '/campaigns', label: 'Campaigns', icon: '📣' },
   { href: '/admin/users', label: 'Users', icon: '👥' },
   { href: '/admin/analytics', label: 'Analytics', icon: '📈' },
   { href: '/admin/services', label: 'Services', icon: '🛠️' },

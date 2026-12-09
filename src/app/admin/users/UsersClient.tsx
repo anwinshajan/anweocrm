@@ -25,6 +25,17 @@ interface SafeUser {
 
 import type { Lead, Deal } from '@/lib/types';
 
+const PERMISSION_OPTIONS: { key: string; label: string; hint: string; defaultOn?: boolean }[] = [
+  { key: 'can_use_inbox', label: 'WhatsApp inbox', hint: 'Read and reply to WhatsApp chats (own and unassigned).', defaultOn: true },
+  { key: 'can_view_all_chats', label: 'See all chats', hint: "See every team member's chats and reassign them." },
+  { key: 'can_send_campaigns', label: 'Send campaigns', hint: 'Send a template to many leads at once.' },
+  { key: 'can_view_campaign_analytics', label: 'Campaign analytics', hint: "See the whole team's campaign and chat numbers." },
+];
+
+function parsePerms(raw?: string): Record<string, boolean> {
+  try { return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+}
+
 interface Props {
   initialUsers: SafeUser[];
   currentAdminId: string;
@@ -57,6 +68,7 @@ export default function UsersClient({ initialUsers, currentAdminId, leads, deals
   });
 
   // Edit Form State
+  const [editPerms, setEditPerms] = useState<Record<string, boolean>>({});
   const [editData, setEditData] = useState({
     role: 'team',
     daily_target: '10',
@@ -138,6 +150,7 @@ export default function UsersClient({ initialUsers, currentAdminId, leads, deals
       commission_value: user.commission_value || '0',
       active: user.active || 'TRUE',
     });
+    setEditPerms(parsePerms(user.permissions));
     setShowEditModal(true);
   };
 
@@ -151,7 +164,7 @@ export default function UsersClient({ initialUsers, currentAdminId, leads, deals
       const res = await fetch(`/api/admin/users/${selectedUser.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editData),
+        body: JSON.stringify({ ...editData, permissions: JSON.stringify(editPerms) }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -651,6 +664,30 @@ export default function UsersClient({ initialUsers, currentAdminId, leads, deals
                   />
                 </div>
               </div>
+
+              {editData.role !== 'admin' && (
+                <div className="rounded-xl border border-[var(--border)] p-3 space-y-2">
+                  <div className="text-xs font-semibold text-white">Permissions</div>
+                  {PERMISSION_OPTIONS.map((opt) => {
+                    const on = opt.defaultOn ? editPerms[opt.key] !== false : !!editPerms[opt.key];
+                    return (
+                      <label key={opt.key} className="flex items-start gap-2.5 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 accent-[var(--brand-500)]"
+                          checked={on}
+                          onChange={(e) => setEditPerms({ ...editPerms, [opt.key]: e.target.checked })}
+                        />
+                        <span>
+                          <span className="text-white font-medium">{opt.label}</span>
+                          <span className="block text-[var(--text-muted)]">{opt.hint}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                  <p className="text-[10px] text-[var(--text-muted)]">Admins always have every permission.</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>

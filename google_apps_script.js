@@ -73,6 +73,9 @@ const HEADERS_SCHEMA = {
     "id", "from_admin", "to_user", "message", "created_at", "read_by"
   ],
   "Logs": ["timestamp", "user", "action", "details"],
+  "WaConversations": ["wa_id", "contact_name", "lead_id", "assigned_to", "status", "opted_out", "last_message_at", "last_inbound_at", "last_preview", "unread_count", "created_at"],
+  "WaMessages": ["id", "wamid", "wa_id", "lead_id", "direction", "type", "body", "template_name", "campaign_id", "status", "error", "sent_by", "timestamp", "status_at"],
+  "WaCampaigns": ["id", "name", "template_name", "template_language", "audience", "variables", "created_by", "created_at", "total", "sent", "failed", "status"],
   "Stats": ["date", "user", "metric", "value"],
   "Config": ["list_name", "value", "label", "sort_order", "active"],
   "Settings": ["key", "value"],
