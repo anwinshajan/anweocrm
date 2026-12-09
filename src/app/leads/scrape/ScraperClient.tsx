@@ -204,20 +204,77 @@ export default function ScraperClient({ role, userId }: ScraperClientProps) {
               />
             </div>
 
-            <button
-              type="submit"
-              className="w-full btn-primary text-sm bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-bold py-3 rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 mt-4"
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                  <span>Scraping Live Web...</span>
-                </>
-              ) : (
-                <>🚀 Run Scraper</>
-              )}
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+              <button
+                type="submit"
+                className="w-full btn-primary text-xs bg-zinc-800 hover:bg-zinc-700 text-white font-semibold py-3 rounded-xl border border-white/10 transition-all flex items-center justify-center gap-1.5"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    <span>Scraping...</span>
+                  </>
+                ) : (
+                  <>🔍 Standard Scrape</>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={async (e) => {
+                  e.preventDefault();
+                  if (!query.trim() && !targetUrl.trim()) {
+                    setError('Please enter a business query/niche or target URL.');
+                    return;
+                  }
+                  setError('');
+                  setLoading(true);
+                  setResultMessage(null);
+                  setStatusText('⚡ Running Auto-Campaign: Scraping leads, generating AI pitches, and queuing WhatsApp DMs...');
+
+                  try {
+                    const res = await fetch('/api/ai/auto-campaign', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        query: query.trim(),
+                        location: location.trim(),
+                        category: category.trim(),
+                        target_url: targetUrl.trim(),
+                        website_filter: websiteFilter,
+                        limit: Number(limit),
+                        auto_dm: true
+                      })
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                      throw new Error(data.error || 'Auto-Campaign operation failed.');
+                    }
+
+                    setScrapedLeads(data.leads || []);
+                    setResultMessage(data.message);
+                  } catch (err: any) {
+                    setError(err.message || 'Auto-Campaign execution failed.');
+                  } finally {
+                    setLoading(false);
+                    setStatusText('');
+                  }
+                }}
+                className="w-full btn-primary text-xs bg-gradient-to-r from-amber-600 via-amber-500 to-amber-400 hover:from-amber-500 hover:to-amber-300 text-white font-bold py-3 rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-1.5"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    <span>Processing Auto-DM...</span>
+                  </>
+                ) : (
+                  <>🔥 Auto-Scrape & DM</>
+                )}
+              </button>
+            </div>
 
             {loading && (
               <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2.5">
@@ -230,16 +287,16 @@ export default function ScraperClient({ role, userId }: ScraperClientProps) {
           {/* Tips Box */}
           <div className="p-4 rounded-xl bg-white/5 border border-white/5 text-xs text-zinc-400 space-y-2">
             <div className="font-semibold text-zinc-200 flex items-center gap-1.5">
-              💡 Telegram Bot Integration:
+              💡 Single-Trigger Commands:
             </div>
             <p>
-              You can also trigger scraping directly from Telegram by messaging your bot:
+              Trigger instant scraping & WhatsApp DM dispatch via Telegram:
             </p>
             <code className="block p-2 rounded bg-black/40 text-amber-300 font-mono text-[11px]">
-              /scrape Dentists in Kochi 10
+              /autolead Dentists in Kochi 5
             </code>
             <p className="text-[11px] text-zinc-500">
-              Or simply send a natural message like "Scrape 10 web agencies in Dubai".
+              Or click <strong>"🔥 Auto-Scrape & DM"</strong> above to scrape & dispatch DMs in a single click.
             </p>
           </div>
         </div>

@@ -71,6 +71,48 @@ async function processUnreadChats() {
     }
 }
 
+async function callAiWorker(prompt) {
+    const openAiKey = process.env.OPENAI_API_KEY;
+    const geminiKey = process.env.GEMINI_API_KEY;
+    
+    if (openAiKey && openAiKey.trim().length > 0) {
+        try {
+            const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
+            const model = process.env.AI_MODEL || 'gpt-4o-mini';
+            const res = await fetch(`${baseUrl}/chat/completions`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${openAiKey}` },
+                body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], temperature: 0.7, max_tokens: 250 })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                return data.choices?.[0]?.message?.content?.trim() || null;
+            }
+        } catch (e) {
+            console.error('[Worker AI] OpenAI error:', e.message);
+        }
+    }
+
+    if (geminiKey && geminiKey.trim().length > 0) {
+        try {
+            const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+            const res = await fetch(gUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+            }
+        } catch (e) {
+            console.error('[Worker AI] Gemini error:', e.message);
+        }
+    }
+
+    return null;
+}
+
 async function handleIncomingMessage(msg) {
     // Ignore group messages, status updates, or messages from self
     if (msg.isGroup || msg.from === 'status@broadcast' || msg.fromMe) return;
@@ -107,40 +149,21 @@ Your goal is to answer their question briefly and try to book a call/meeting or 
 If they ask something highly specific, complex, unusual, aggressive, or if you don't know the answer, DO NOT reply normally. Instead, output EXACTLY the word: [[ESCALATE]]
 Keep normal replies under 3 sentences. No placeholders. Make it sound human.`;
         
-        const openAiKey = process.env.OPENAI_API_KEY;
-        const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
-        const model = process.env.AI_MODEL || 'gpt-4o-mini';
-
-        if (openAiKey) {
-            const aiRes = await fetch(`${baseUrl}/chat/completions`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${openAiKey}` },
-                body: JSON.stringify({
-                    model: model,
-                    messages: [{ role: 'user', content: prompt }],
-                    temperature: 0.7,
-                    max_tokens: 200
-                })
-            });
-            
-            if (aiRes.ok) {
-                const aiData = await aiRes.json();
-                const reply = aiData.choices[0]?.message?.content?.trim();
+        const reply = await callAiWorker(prompt);
+        if (reply) {
+            if (reply.includes('[[ESCALATE]]')) {
+                console.log(`🚨 AI triggered escalation for ${businessName}!`);
+                await escalateLead(lead || { business_name: businessName }, msg.body);
+            } else {
+                await client.sendMessage(msg.from, reply);
+                console.log(`✅ AI Replied to ${businessName}.`);
                 
-                if (reply.includes('[[ESCALATE]]')) {
-                    console.log(`🚨 AI triggered escalation for ${businessName}!`);
-                    await escalateLead(lead || { business_name: businessName }, msg.body);
-                } else if (reply) {
-                    await client.sendMessage(msg.from, reply);
-                    console.log(`✅ AI Replied to ${businessName}.`);
-                    
-                    // Notify Admin
-                    await client.sendMessage(ADMIN_NUMBER, `🤖 *AI Auto-Reply Sent* to ${businessName}:\n\n_They said:_ "${msg.body}"\n\n_AI replied:_ "${reply}"`);
-                    
-                    // Update CRM status so they don't get cold follow-ups anymore!
-                    if (lead) {
-                        await updateLeadStatus(lead.id, 'In Conversation');
-                    }
+                // Notify Admin
+                await client.sendMessage(ADMIN_NUMBER, `🤖 *AI Auto-Reply Sent* to ${businessName}:\n\n_They said:_ "${msg.body}"\n\n_AI replied:_ "${reply}"`);
+                
+                // Update CRM status so they don't get cold follow-ups anymore!
+                if (lead) {
+                    await updateLeadStatus(lead.id, 'In Conversation');
                 }
             }
         }
@@ -219,28 +242,8 @@ async function startQueueProcessor() {
 
             if (prompt) {
                 console.log(`🧠 Generating message for ${lead.business_name} (${newStatus})...`);
-                let message = `Hi ${lead.business_name},\n\nJust checking if you saw my last message about scaling your lead generation? Let me know!\n\nBest, Anweo`;
+                let message = await callAiWorker(prompt) || `Hi ${lead.business_name},\n\nJust checking if you saw my last message about scaling your lead generation? Let me know!\n\nBest, Anweo`;
                 
-                const openAiKey = process.env.OPENAI_API_KEY;
-                const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
-                const model = process.env.AI_MODEL || 'gpt-4o-mini';
-
-                if (openAiKey) {
-                    try {
-                        const aiRes = await fetch(`${baseUrl}/chat/completions`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${openAiKey}` },
-                            body: JSON.stringify({
-                                model, messages: [{ role: 'user', content: prompt }], temperature: 0.7, max_tokens: 150
-                            })
-                        });
-                        if (aiRes.ok) {
-                            const aiData = await aiRes.json();
-                            if (aiData.choices?.[0]?.message) message = aiData.choices[0].message.content.trim();
-                        }
-                    } catch(e) {}
-                }
-
                 try {
                     await client.sendMessage(chatId, message);
                     console.log(`✅ Sent ${newStatus} to ${lead.business_name}`);
@@ -251,7 +254,7 @@ async function startQueueProcessor() {
 
                     await updateLeadStatus(lead.id, newStatus);
                     
-                    const waitTime = Math.floor(Math.random() * (90000 - 30000 + 1) + 30000);
+                    const waitTime = Math.floor(Math.random() * (15000 - 5000 + 1) + 5000);
                     console.log(`⏳ Pausing for ${Math.round(waitTime / 1000)} seconds to mimic human behavior...`);
                     await delay(waitTime);
                 } catch (sendErr) {
@@ -264,7 +267,7 @@ async function startQueueProcessor() {
         console.error('Queue Error:', e.message);
     }
 
-    setTimeout(startQueueProcessor, 60000);
+    setTimeout(startQueueProcessor, 30000);
 }
 
 client.initialize();
