@@ -1,17 +1,27 @@
 // ============================================================
-// Middleware — Session check + route protection
+// Proxy (Next.js 16) — Session check + route protection
 // ============================================================
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from './lib/auth';
 
-const PUBLIC_PATHS = ['/login', '/api/auth/login', '/', '/api/telegram/webhook', '/api/cron/backup', '/api/cron/daily-report', '/api/worker/leads'];
+const PUBLIC_PATHS = [
+  '/login',
+  '/api/auth/login',
+  '/',
+  '/api/telegram/webhook',
+  '/api/cron/backup',
+  '/api/cron/daily-report',
+  '/api/worker/leads',
+  '/api/whatsapp/webhook', // Meta webhook; every POST is signature-checked
+];
+
 const ADMIN_ONLY_PATHS = [
   '/admin',
   '/api/admin',
 ];
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Allow public paths

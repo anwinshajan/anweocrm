@@ -59,6 +59,52 @@ export async function POST(req: NextRequest) {
       }
       return NextResponse.json({ success: true });
     }
+
+    // Check for explicit Telegram /autolead or /autocampaign command e.g. "/autolead Dentists in Kochi 5"
+    if (userPrompt.toLowerCase().startsWith('/autolead') || userPrompt.toLowerCase().startsWith('/autocampaign')) {
+      const prefixLength = userPrompt.toLowerCase().startsWith('/autolead') ? 9 : 13;
+      const commandBody = userPrompt.slice(prefixLength).trim();
+
+      if (!commandBody) {
+        await sendTelegramMessage("🚀 *Single-Trigger Auto Campaign Usage:*\n\n`/autolead <niche/business> in <city> [limit]`\n\nExample:\n`/autolead Dentists in Kochi 5`\n`/autocampaign Interior Designers Dubai 10`\n\n*What this does:* Scrapes live leads, generates personalized AI WhatsApp pitches, and queues them for instant WhatsApp DM dispatch!");
+        return NextResponse.json({ success: true });
+      }
+
+      await sendTelegramMessage(`⚡ *Launching One-Click Auto-Campaign for:* _${commandBody}_\n\n1. Scraping live business listings...\n2. Generating AI WhatsApp Cold DMs...\n3. Dispatching to WhatsApp Worker!`);
+
+      const matchLimit = commandBody.match(/\b(\d+)\b$/);
+      const limit = matchLimit ? parseInt(matchLimit[1], 10) : 5;
+      const cleanQuery = commandBody.replace(/\b\d+\b$/, '').trim();
+
+      // Execute Scraper
+      const scrapeRes = await runLeadScraper({
+        query: cleanQuery,
+        limit,
+        source: 'Telegram Auto-Campaign',
+        added_by: 'TELEGRAM_ADMIN'
+      });
+
+      if (scrapeRes.createdCount > 0) {
+        const summaryLines: string[] = [];
+        for (let i = 0; i < scrapeRes.leads.length; i++) {
+          const l = scrapeRes.leads[i];
+          // Ensure status is 'New' so WhatsApp worker sends DM immediately
+          await updateLead(l.id, { status: 'New' });
+          await addActivity({
+            lead_id: l.id,
+            user_id: 'TELEGRAM_ADMIN',
+            type: 'status_change',
+            content: `Queued for Auto-DM via Telegram command "/autolead ${commandBody}"`
+          });
+          summaryLines.push(`${i+1}. *${l.business_name}* (${l.city || 'N/A'})\n   📞 ${l.phone || 'N/A'}\n   📲 *WhatsApp DM Status:* Queued`);
+        }
+
+        await sendTelegramMessage(`🔥 *Auto-Campaign Executed Successfully!*\n\nCreated & Queued *${scrapeRes.createdCount}* lead(s) for WhatsApp DMs:\n\n${summaryLines.join('\n\n')}\n\n🤖 _WhatsApp Worker will now dispatch the DMs live!_`);
+      } else {
+        await sendTelegramMessage(`ℹ️ Auto-Campaign finished. ${scrapeRes.message}`);
+      }
+      return NextResponse.json({ success: true });
+    }
     
     // 1. Fetch Admin CRM Context
     const [leads, deals, users] = await Promise.all([getLeads(), getDeals(), getActiveUsers()]);

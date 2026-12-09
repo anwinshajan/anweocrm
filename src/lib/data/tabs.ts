@@ -21,6 +21,9 @@ export const TABS = {
   CONFIG: 'Config',
   SETTINGS: 'Settings',
   PAYMENTS: 'Payments',
+  WA_CONVERSATIONS: 'WaConversations',
+  WA_MESSAGES: 'WaMessages',
+  WA_CAMPAIGNS: 'WaCampaigns',
 } as const;
 
 export const HEADERS: Record<string, string[]> = {
@@ -80,4 +83,16 @@ export const HEADERS: Record<string, string[]> = {
   [TABS.CONFIG]: ['list_name', 'value', 'label', 'sort_order', 'active'],
   [TABS.SETTINGS]: ['key', 'value'],
   [TABS.PAYMENTS]: ['id', 'user_id', 'amount', 'type', 'method', 'reference', 'status', 'created_at', 'notes'],
+  [TABS.WA_CONVERSATIONS]: [
+    'wa_id', 'contact_name', 'lead_id', 'assigned_to', 'status', 'opted_out',
+    'last_message_at', 'last_inbound_at', 'last_preview', 'unread_count', 'created_at',
+  ],
+  [TABS.WA_MESSAGES]: [
+    'id', 'wamid', 'wa_id', 'lead_id', 'direction', 'type', 'body', 'template_name',
+    'campaign_id', 'status', 'error', 'sent_by', 'timestamp', 'status_at',
+  ],
+  [TABS.WA_CAMPAIGNS]: [
+    'id', 'name', 'template_name', 'template_language', 'audience', 'variables',
+    'created_by', 'created_at', 'total', 'sent', 'failed', 'status',
+  ],
 };

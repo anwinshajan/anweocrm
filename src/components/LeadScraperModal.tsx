@@ -221,27 +221,83 @@ export default function LeadScraperModal({ isOpen, onClose, onSuccess }: LeadScr
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="btn-secondary text-sm"
+                  className="btn-secondary text-xs px-4 py-2"
                   disabled={loading}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="btn-primary text-sm bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-semibold flex items-center gap-2 px-5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 transition-all"
+                  className="btn-secondary text-xs px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white font-medium"
+                  disabled={loading}
+                >
+                  🔍 Standard Scrape
+                </button>
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    if (!query.trim() && !targetUrl.trim()) {
+                      setError('Please provide either a business query/niche or a target URL to scrape.');
+                      return;
+                    }
+
+                    setError('');
+                    setLoading(true);
+                    setResult(null);
+                    setStatusText('⚡ Auto-Campaign Running: Scraping web, generating AI pitches & queuing WhatsApp DMs...');
+
+                    try {
+                      const res = await fetch('/api/ai/auto-campaign', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          query: query.trim(),
+                          location: location.trim(),
+                          category: category.trim(),
+                          target_url: targetUrl.trim(),
+                          website_filter: websiteFilter,
+                          limit: Number(limit),
+                          auto_dm: true
+                        })
+                      });
+
+                      const data = await res.json();
+                      if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'Auto-Campaign execution failed.');
+                      }
+
+                      setResult({
+                        createdCount: data.scrapedCount || 0,
+                        duplicateCount: data.duplicateCount || 0,
+                        message: data.message || '',
+                        leads: data.leads || []
+                      });
+
+                      if (onSuccess && data.leads) {
+                        onSuccess(data.leads);
+                      }
+                    } catch (err: any) {
+                      setError(err.message || 'An error occurred during Auto-Campaign execution.');
+                    } finally {
+                      setLoading(false);
+                      setStatusText('');
+                    }
+                  }}
+                  className="btn-primary text-xs bg-gradient-to-r from-amber-600 via-amber-500 to-amber-400 hover:from-amber-500 hover:to-amber-300 text-white font-bold flex items-center gap-1.5 px-4 py-2 rounded-xl shadow-lg shadow-amber-500/20 transition-all"
                   disabled={loading}
                 >
                   {loading ? (
                     <>
-                      <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                      <span>Scraping Live Web...</span>
+                      <span className="inline-block w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                      <span>Processing DMs...</span>
                     </>
                   ) : (
-                    <>🚀 Start AI Scrape</>
+                    <>🔥 Auto-Scrape & DM</>
                   )}
                 </button>
               </div>
